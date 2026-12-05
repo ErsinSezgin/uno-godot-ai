@@ -205,3 +205,139 @@ func to_dict(for_peer_id: int = -1) -> Dictionary:
 		"players": players_data,
 		"scores": scores.duplicate(),
 	}
+
+## Play a card for the current player.
+## Given a valid card choice, update the round state:
+## - Card leaves the player's hand.
+## - Card is placed on top of discard pile.
+## - Active color updates based on card type/choice.
+## - Turn order advances according to the card's effect (draw, skip, reverse).
+##
+## Acceptance criteria:
+## - Card leaves player's hand.
+## - Card enters discard pile.
+## - Active color updates when needed.
+## - Turn advances according to the card.
+func play_card(
+	player: Player,
+	target_card: Card,
+	chosen_color: int = -1
+) -> bool:
+	if not is_round_active:
+		return false
+
+	# Verify player exists and is the current turn player
+	var player_idx = -1
+	for i in range(players.size()):
+		if players[i] == player:
+			player_idx = i
+			break
+
+	if player_idx < 0 or player_idx != current_player:
+		return false
+
+	# Remove card from player's hand
+	var p_hand = player.hand
+	var found: bool = false
+	for i in range(p_hand.size()):
+		if p_hand[i].is_same_as(target_card):
+			p_hand.remove_at(i)
+			found = true
+			break
+	if not found:
+		return false
+
+	# Place card on discard pile with chosen color for wild cards
+	var disc_color: Constants.CardColor = Constants.CardColor.WILD
+	if target_card.is_wild() and chosen_color != -1:
+		disc_color = chosen_color as Constants.CardColor
+
+	discard_pile.discard(target_card, disc_color)
+
+	# Update active color based on the card type
+	# WILD cards: if a color was chosen, use it; otherwise stays WILD
+	if target_card.is_wild():
+		if disc_color != Constants.CardColor.WILD:
+			active_color = disc_color
+		# If chosen_color is -1 (not yet chosen for WILD or WILD DRAW FOUR), active_color stays WILD
+	else:
+		# Non-wild colored cards set active color to their color
+		active_color = target_card.color
+
+	# Advance turn according to card type
+	# Most cards advance turn by 1
+	var advance_steps: int = 1
+
+	# DRAW TWO advances turn by 2 (current player skips their next turn)
+	if target_card.card_type == Constants.CardType.DRAW_TWO:
+		advance_steps = 2
+
+	# SKIP advances turn by 2 (current player is skipped)
+	if target_card.card_type == Constants.CardType.SKIP:
+		advance_steps = 2
+
+	# REVERSE: direction changes via TurnOrder.reverse_direction(), advance 1 step
+	if target_card.card_type == Constants.CardType.REVERSE:
+		turn_order.reverse_direction()
+		advance_steps = 1
+
+	# Calculate next player index
+	var next_idx: int = turn_order.get_next_index(advance_steps)
+	current_player = next_idx
+
+	return true
+
+## Draw a card for the current player.
+## Draws one card from the deck (replenishing discard pile if needed).
+func draw_card() -> Card:
+	if not is_round_active:
+		return null
+
+	var p_idx = -1
+	for i in range(players.size()):
+		if players[i] == get_current_player():
+			p_idx = i
+			break
+
+	if p_idx < 0 or deck == null:
+		return null
+
+	var drawn = deck.draw()
+	if drawn != null:
+		get_current_player().add_card(drawn)
+
+	# Replenish deck from discard pile if draw pile is empty
+	if deck.is_empty():
+		var count = discard_pile.replenish_deck(deck)
+		if count > 0:
+			drawn = deck.draw()
+			if drawn != null:
+				get_current_player().add_card(drawn)
+
+	return drawn
+
+## End the current round and calculate scores.
+func end_round() -> int:
+	# The player with no cards wins (score increment based on remaining opponents' cards)
+	var winner_idx: int = -1
+	var winner_score_increment: int = 0
+
+	for i in range(players.size()):
+		if players[i].hand.is_empty():
+			winner_idx = i
+			break
+
+	if winner_idx < 0:
+		return -1 # No clear winner (all players still have cards)
+
+	var winner = players[winner_idx]
+	for i in range(players.size()):
+		if i != winner_idx:
+			var opponent = players[i]
+			winner_score_increment += opponent.calculate_hand_points()
+
+	winner.add_score(winner_score_increment)
+	is_round_active = false
+	current_player = -1
+
+	return winner_idx

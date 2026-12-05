@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3 uid="uid://f50a436p4um84"]
+[gd_scene format=3 uid="uid://cblfj2ahknrid"]
 
 [ext_resource type="Script" path="res://tests/TestTurnOrder.gd" id="1_turn_order_test"]
 

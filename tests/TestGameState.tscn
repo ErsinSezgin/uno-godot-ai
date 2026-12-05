@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3 uid="uid://g61b547q5vn95"]
+[gd_scene format=3 uid="uid://dcmgk3bilosje"]
 
 [ext_resource type="Script" path="res://tests/TestGameState.gd" id="1_game_state_test"]
 

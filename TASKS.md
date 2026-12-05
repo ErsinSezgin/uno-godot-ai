@@ -101,7 +101,7 @@ Each task is intentionally small enough to fit comfortably inside a ~40k context
   - Starting discard handling is explicit and deterministic enough for tests.
 - Keep special opening-card rules simple and documented.
 
-### T012 — Implement play-card state transition
+### T012 — [x] Implement play-card state transition
 - Goal: Given a valid player/card choice, update the round state.
 - Acceptance:
   - Card leaves player's hand.
@@ -110,7 +110,7 @@ Each task is intentionally small enough to fit comfortably inside a ~40k context
   - Turn advances according to the card.
 - Do not implement network RPCs.
 
-### T013 — Implement draw-card state transition
+### T013 — [x] Implement draw-card state transition
 - Goal: Draw one card for the current player, including draw-pile replenishment.
 - Acceptance:
   - Exactly one card is drawn when possible.
